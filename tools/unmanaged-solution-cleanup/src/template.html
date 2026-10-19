@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unmanaged Solution Cleanup</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+    (() => {
+      let dark = false;
+      for (const value of [location.href, document.referrer]) {
+        try { if (decodeURIComponent(value.toLowerCase()).includes("themeoption=darkmode")) dark = true; }
+        catch (error) { console.warn("Cannot decode theme parameter.", error); }
+      }
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px; background:var(--cp-bg); color:var(--cp-text); font:14px "Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif; }
+    main { max-width:1480px; margin:auto; } h1 { margin:0 0 8px; font-size:28px; } h2 { margin:0 0 12px; font-size:18px; } h3 { font-size:15px; }
+    p,li { line-height:1.5; } .muted,.small { color:var(--cp-text-muted); } .small { font-size:12px; }
+    .panel { margin-top:16px; padding:20px; border:1px solid var(--cp-border); border-radius:16px; background:var(--cp-surface); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:end; } .field { display:flex; flex:1 1 260px; flex-direction:column; gap:8px; margin:8px 0; }
+    input,select,button { min-height:40px; padding:8px 12px; border:1px solid var(--cp-border-strong); border-radius:0.625rem; color:var(--cp-text); background:var(--cp-surface); font:inherit; }
+    input[type=checkbox],input[type=radio] { min-height:20px; width:20px; margin-right:8px; accent-color:var(--cp-accent); vertical-align:middle; }
+    button { cursor:pointer; background:var(--cp-accent); color:var(--cp-accent-fg); border-color:var(--cp-accent); } button.secondary { background:var(--cp-surface); color:var(--cp-accent); }
+    button:disabled { opacity:.5; cursor:not-allowed; } .notice { padding:12px; border-left:4px solid var(--cp-warning); background:var(--cp-surface-soft); }
+    .message { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:12px; min-height:24px; } .error { color:var(--cp-danger); } .success { color:var(--cp-success); }
+    .hidden { display:none !important; } .table-wrap { overflow:auto; max-height:60vh; border:1px solid var(--cp-border); margin:12px 0; } table { width:100%; border-collapse:collapse; min-width:900px; }
+    th,td { padding:12px; border-bottom:1px solid var(--cp-border); text-align:left; vertical-align:top; } th { background:var(--cp-surface-soft); position:sticky; top:0; }
+    code,.mono { font:12px Consolas,"Courier New",Courier,monospace; overflow-wrap:anywhere; } label.approval { display:block; margin:12px 0; } details { margin:12px 0; } summary { cursor:pointer; color:var(--cp-link); }
+    #planList li { margin:12px 0; } .journal { padding:16px 0; border-top:1px solid var(--cp-border); } .journal button { margin:4px; } .mode { display:inline-block; margin:12px 16px 12px 0; }
+    @media(max-width:700px) { body { padding:12px; } .panel { padding:16px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Unmanaged Solution Cleanup</h1>
+  <p class="muted">Inspect, authorize, and journal cleanup as the signed-in Dataverse user. Removal changes solution membership only; deletion changes the environment.</p>
+  <p class="notice">Dependency metadata cannot establish the absence of runtime or external references. Sequential requests are not a transaction. This tool cannot roll back deletions or provide a cross-administrator lock.</p>
+  <section class="panel" aria-labelledby="setupHeading">
+    <h2 id="setupHeading">1. Choose solution and operation</h2>
+    <p id="identity" class="mono"></p>
+    <div class="toolbar">
+      <label class="field">Unmanaged solution<select id="solutionSelect"><option value="">Loading...</option></select></label>
+      <button id="reloadSolutions" class="secondary">Reload solutions</button>
+      <button id="loadComponents" disabled>Load components</button>
+    </div>
+    <label class="mode"><input type="radio" name="mode" value="remove" checked>Remove from selected solution</label>
+    <label class="mode"><input type="radio" name="mode" value="delete">Delete from environment</label>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </section>
+  <section id="componentsPanel" class="panel hidden" aria-labelledby="componentsHeading">
+    <h2 id="componentsHeading">2. Choose individual roots</h2>
+    <p id="solutionSummary"></p>
+    <div class="toolbar">
+      <label class="field">Filter components<input id="filter" type="search"></label>
+      <button id="selectVisible" class="secondary">Select visible</button>
+      <button id="clearSelection" class="secondary">Clear selection</button>
+      <button id="analyzeDependencies">Analyze dependencies</button>
+    </div>
+    <p id="stats" class="small"></p>
+    <div class="table-wrap"><table aria-label="Solution components"><thead><tr><th>Select</th><th>Component</th><th>Type / ID</th><th>Eligibility</th><th>Solution memberships</th></tr></thead><tbody id="componentRows"></tbody></table></div>
+    <label class="approval"><input id="wideDiscovery" type="checkbox">Include other-solution candidates in system-table discovery</label>
+    <div id="discovery"></div>
+  </section>
+  <section id="reviewPanel" class="panel hidden" aria-labelledby="reviewHeading">
+    <h2 id="reviewHeading">3. Review the complete plan</h2>
+    <div id="planSummary"></div>
+    <ol id="planList"></ol>
+    <div id="solutionApprovals"></div>
+    <label class="approval"><input id="recoveryAck" type="checkbox">I understand recovery is external, this journal is not a backup, and deletion cannot be rolled back by this tool.</label>
+    <label class="field" id="backupField">Recovery / backup reference for table or column loss<input id="backupReference" maxlength="500" placeholder="Reference only. Do not enter credentials or secrets."></label>
+    <div id="deleteConfirmation">
+      <label class="field">Type DELETE<input id="deletePhrase" autocomplete="off"></label>
+      <label class="field">Type the exact environment hostname<input id="hostnamePhrase" autocomplete="off"></label>
+    </div>
+    <label class="approval" id="removeConfirmation"><input id="removeAck" type="checkbox">Remove only the listed memberships from the identified solution. Do not delete the components.</label>
+    <button id="runAction" disabled>Execute approved plan</button>
+    <button id="stopAction" class="secondary" disabled>Stop after current request</button>
+    <div id="results" class="message" aria-live="polite"></div>
+  </section>
+  <section class="panel" aria-labelledby="recoveryHeading">
+    <h2 id="recoveryHeading">4. Local operation journals</h2>
+    <p class="small">Scoped to this environment and signed-in user in this browser profile. Clearing browser data, using another profile, or changing devices defeats this local guard. This is not a central audit trail. Exports contain component identities, not secret values.</p>
+    <div id="journals"></div>
+  </section>
+  <footer class="small" style="margin-top:20px">Unmanaged Solution Cleanup 2.0.0</footer>
+</main>
+<!-- APPLICATION -->
+</body>
+</html>

@@ -23,6 +23,7 @@ Install an individual solution only when the target environment needs a specific
 | [Flow Dependency Viewer](tools/flow-dependency-viewer/README.md) | [HTML web resource](tools/flow-dependency-viewer/solution/src/WebResources/fdv_/flowdependencyviewer.htm) | [Docs](tools/flow-dependency-viewer/README.md) |
 | [Solution Service Inspector](tools/solution-service-inspector/README.md) | [HTML web resource](tools/solution-service-inspector/src/SolutionServiceInspector.html) | [Docs](tools/solution-service-inspector/README.md) |
 | [Connection Health Audit](tools/connection-health-audit/README.md) | [HTML web resource](tools/connection-health-audit/src/ConnectionHealthAudit.html) | [Docs](tools/connection-health-audit/README.md) |
+| [Unmanaged Solution Cleanup](tools/unmanaged-solution-cleanup/README.md) | [HTML web resource](tools/unmanaged-solution-cleanup/src/UnmanagedSolutionCleanup.html) | [Docs](tools/unmanaged-solution-cleanup/README.md) |
 
 ## Screenshots
 
@@ -50,6 +51,7 @@ Screenshots use sanitized sample data.
 | Team Role and People Manager | [Unmanaged ZIP](packages/team-role-people-manager/TeamRolePeopleManagerSolution.zip) | [Managed ZIP](packages/team-role-people-manager/TeamRolePeopleManagerSolution_managed.zip) |
 | Flow Dependency Viewer | [Unmanaged ZIP](packages/flow-dependency-viewer/FlowDependencyViewerSolution.zip) | [Managed ZIP](packages/flow-dependency-viewer/FlowDependencyViewerSolution_managed.zip) |
 | Solution Service Inspector | [Unmanaged ZIP](packages/solution-service-inspector/SolutionServiceInspectorSolution.zip) | [Managed ZIP](packages/solution-service-inspector/SolutionServiceInspectorSolution_managed.zip) |
+| Unmanaged Solution Cleanup | [Unmanaged ZIP](packages/unmanaged-solution-cleanup/UnmanagedSolutionCleanupSolution.zip) | [Managed ZIP](packages/unmanaged-solution-cleanup/UnmanagedSolutionCleanupSolution_managed.zip) |
 
 ## Repository layout
 ```text

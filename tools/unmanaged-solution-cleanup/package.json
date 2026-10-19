@@ -1,0 +1,17 @@
+{
+  "name": "unmanaged-solution-cleanup",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:all": "npm run typecheck && npm run build && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "22.19.11",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

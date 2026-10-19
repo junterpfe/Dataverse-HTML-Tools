@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26073.168" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26073.168" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26073.00168">
+  <SolutionManifest>
+    <UniqueName>DataverseHtmlToolsUnmanagedSolutionCleanup</UniqueName>
+    <LocalizedNames><LocalizedName description="Unmanaged Solution Cleanup" languagecode="1033" /></LocalizedNames>
+    <Descriptions><Description description="Inspect dependencies and clean up unmanaged solution components." languagecode="1033" /></Descriptions>
+    <Version>2.0.0.0</Version>
+    <Managed>2</Managed>
+    <Publisher>
+      <UniqueName>DataverseHTMLTools</UniqueName>
+      <LocalizedNames><LocalizedName description="Dataverse HTML Tools" languagecode="1033" /></LocalizedNames>
+      <Descriptions><Description description="Dataverse HTML Tools" languagecode="1033" /></Descriptions>
+      <CustomizationPrefix>dht</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>45369</CustomizationOptionValuePrefix>
+      <Addresses />
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="61" schemaName="dht_/UnmanagedSolutionCleanup.html" behavior="0" />
+    </RootComponents>
+    <MissingDependencies />
+  </SolutionManifest>
+</ImportExportXml>

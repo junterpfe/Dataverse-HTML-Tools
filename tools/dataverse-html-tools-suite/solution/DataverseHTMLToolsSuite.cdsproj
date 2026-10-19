@@ -33,5 +33,11 @@
     </Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.Common.targets" />
+  <Target Name="SyncCleanupWebResource" BeforeTargets="CopyCdsSolutionContent">
+    <Exec Command="npm run typecheck" WorkingDirectory="$(MSBuildThisFileDirectory)..\..\unmanaged-solution-cleanup" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildThisFileDirectory)..\..\unmanaged-solution-cleanup" />
+    <MakeDir Directories="$(MSBuildThisFileDirectory)src\WebResources\dht_" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\unmanaged-solution-cleanup\src\UnmanagedSolutionCleanup.html" DestinationFiles="$(MSBuildThisFileDirectory)src\WebResources\dht_\UnmanagedSolutionCleanup.html" />
+  </Target>
   <Import Project="$(PowerAppsTargetsPath)\Microsoft.PowerApps.VisualStudio.Solution.targets" Condition="Exists('$(PowerAppsTargetsPath)\Microsoft.PowerApps.VisualStudio.Solution.targets')" />
 </Project>

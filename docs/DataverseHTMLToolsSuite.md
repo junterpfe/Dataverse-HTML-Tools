@@ -1,6 +1,6 @@
 # Dataverse HTML Tools Suite
 
-The Suite is the single installable option for the complete admin-tool set. It contains the `Admin Tools` model-driven app and all eight HTML web resources.
+The Suite is the single installable option for the complete admin-tool set. It contains the `Admin Tools` model-driven app and all nine HTML web resources.
 
 ## Admin Tools app
 
@@ -10,9 +10,11 @@ Opening a Team record uses only the `Admin Tools Team` form. That form keeps the
 
 Opening a User record uses only the `Admin Tools User` form. That form keeps the standard User tabs and adds `Effective Security Roles` and `User Record Access` tabs.
 
-The app also contains standalone navigation pages for Flow Dependency Viewer, Role Table Permission Copier, and Solution Service Inspector.
+The app also contains standalone navigation pages for Flow Dependency Viewer, Role Table Permission Copier, Solution Service Inspector, and Unmanaged Solution Cleanup.
 
 The app also includes Connection Health Audit. It loads saved audit runs, can start a new collector run, reports connection health, and analyzes connection references across visible solutions. The reference analyzer groups references by connector, preserves bound connections and account identities where available, and flags same-connector references as consolidation candidates.
+
+Unmanaged Solution Cleanup separates membership removal from environment deletion. Deletion requires a complete direct/implicit impact plan, affected-solution approvals, and typed confirmation bound to the environment hostname. Selecting a system table discovers custom candidates only; it does not authorize deletion. Managed memberships and incomplete or unsafe dependency graphs block execution. Browser-local journals support explicit outcome reconciliation, fresh approval for remaining work, and guarded unresolved archival. Journals are not backups or a central audit trail, and dependency metadata cannot rule out runtime/external references. Read the [full safety and recovery contract](../tools/unmanaged-solution-cleanup/README.md) before use.
 
 ## Install
 
