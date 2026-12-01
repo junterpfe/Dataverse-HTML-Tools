@@ -24,7 +24,7 @@ test("managed and unmanaged standalone and Suite packages contain the tested app
   expect(packages).toHaveLength(4);
   for (const entry of packages) {
     expect(entry.resourceHash,entry.package).toBe(hash);
-    expect(entry.version).toBe(entry.package.includes("dataverse-html-tools-suite") ? "1.0.58.0" : "2.0.0.0");
+    expect(entry.version).toBe(entry.package.includes("dataverse-html-tools-suite") ? "1.0.59.0" : "2.0.0.0");
     expect(entry.managed).toBe(entry.package.includes("_managed") ? "1" : "0");
   }
 });

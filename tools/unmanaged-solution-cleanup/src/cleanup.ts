@@ -386,7 +386,7 @@ function effectComponent(effect: Effect): Component {
 }
 async function metadataEffect(type: number, source: Row, containers: string[], intrinsic = false): Promise<Effect> {
   const objectId = id(source.MetadataId);
-  if (source.IsManaged !== false || (!intrinsic && !property(source.IsCustomizable))) throw new Error("Implicit metadata eligibility is managed, non-customizable, or unknown.");
+  if (source.IsManaged !== false || (!intrinsic && !property(source.IsCustomizable))) throw new Error(`Implicit metadata eligibility is managed, non-customizable, or unknown. ${label(type)} ${text(source.LogicalName) || text(source.SchemaName)} (${objectId}); IsManaged=${String(source.IsManaged)}; IsCustomizable=${String(source.IsCustomizable === undefined ? "unknown" : property(source.IsCustomizable))}.`);
   const memberSolutions = await memberships(type,objectId);
   if (memberSolutions.some(item => item.managed)) throw new Error("Implicit schema has managed-solution membership.");
   const name = text(source.LogicalName) || text(source.SchemaName);
@@ -419,13 +419,32 @@ async function columnInventory(column: Component): Promise<Effect[]> {
   }
   return effects;
 }
-async function relationshipInventory(relationship: Component): Promise<Effect[]> {
+async function relationshipInventory(relationship: Component, deletedTables: Set<string>): Promise<Effect[]> {
   const row = relationship.record;
   if (row["@odata.type"] === "#Microsoft.Dynamics.CRM.OneToManyRelationshipMetadata") {
     const table = object(await api(`EntityDefinitions(LogicalName='${logicalName(row.ReferencingEntity)}')?$select=MetadataId`),"lookup owner");
     const parentId = id(table.MetadataId); const name = logicalName(row.ReferencingAttribute);
     const column = project(object(await api(`EntityDefinitions(${parentId})/Attributes(LogicalName='${name}')/Microsoft.Dynamics.CRM.AttributeMetadata?$select=${attributeFields}`),"implicit lookup"),attributeFields.split(","));
     if (column.LogicalName !== name) throw new Error("Implicit lookup identity is unverified.");
+    if (row.IsCustomRelationship === false && row.IsManaged === false && !deletedTables.has(parentId) &&
+        relationship.containers.some(tableId => deletedTables.has(tableId)) &&
+        column.IsCustomAttribute === false && column.IsManaged === true) {
+      const ownerFields = "MetadataId,LogicalName,IsCustomEntity";
+      const owner = project(object(await api(`EntityDefinitions(${parentId})?$select=${ownerFields}`),"shared lookup owner"),ownerFields.split(","));
+      const lookupFields = `${attributeFields},Targets`;
+      const lookup = project(object(await api(`EntityDefinitions(${parentId})/Attributes(LogicalName='${name}')/Microsoft.Dynamics.CRM.LookupAttributeMetadata?$select=${lookupFields}`),"shared lookup"),lookupFields.split(","));
+      if (id(owner.MetadataId) !== parentId || owner.LogicalName !== row.ReferencingEntity || owner.IsCustomEntity !== false ||
+          id(lookup.MetadataId) !== id(column.MetadataId) || canonical(project(lookup,attributeFields.split(","))) !== canonical(column) ||
+          !Array.isArray(lookup.Targets) || lookup.Targets.length < 2 ||
+          !lookup.Targets.every(target => typeof target === "string" && /^[a-z][a-z0-9_]*$/.test(target)) ||
+          !lookup.Targets.includes(logicalName(row.ReferencedEntity)) ||
+          !lookup.Targets.some(target => target !== row.ReferencedEntity)) {
+        throw new Error(`Shared system lookup ${text(row.ReferencingEntity)}.${name} (${id(column.MetadataId)}) has incomplete or inconsistent retention evidence.`);
+      }
+      lookup.Targets = [...new Set(lookup.Targets)].sort();
+      row.retainedLookup = { owner, column:lookup };
+      return [];
+    }
     return [await metadataEffect(2,column,[parentId])];
   }
   if (row["@odata.type"] !== "#Microsoft.Dynamics.CRM.ManyToManyRelationshipMetadata") throw new Error("Implicit relationship subtype is unknown.");
@@ -436,19 +455,20 @@ async function relationshipInventory(relationship: Component): Promise<Effect[]>
 }
 async function inventory(root: Component): Promise<Effect[]> {
   const queue = [root]; const seen = new Set([root.key]); const effects = new Map<string,Effect>();
+  const deletedTables = new Set(root.type === 1 ? [root.id] : []);
   for (let index = 0; index < queue.length; index++) {
     const component = queue[index]; if (!component) throw new Error("Incomplete implicit-impact queue.");
     const children = component.type === 1 ? await tableInventory(component) :
       component.type === 2 ? await columnInventory(component) :
-      [3,10].includes(component.type) ? await relationshipInventory(component) : [];
+      [3,10].includes(component.type) ? await relationshipInventory(component,deletedTables) : [];
     for (const child of children) {
       if (seen.has(child.key)) continue;
       seen.add(child.key);
       if (seen.size > 200) throw new Error("Implicit destructive scope exceeds the 200-component safety bound.");
       effects.set(child.key,child); queue.push(effectComponent(child));
+      if (child.type === 1) deletedTables.add(child.id);
     }
   }
-  const deletedTables = new Set([...(root.type === 1 ? [root.id] : []),...queue.filter(item => item.type === 1).map(item => item.id)]);
   for (const effect of effects.values()) {
     const row = effect.evidence;
     if (effect.type === 2) {
@@ -586,7 +606,16 @@ function renderPlan(plan: Plan): void {
       if (component.effects.length) {
         item.append(node("strong", `Implicit schema loss (${component.effects.length}; not separate DELETE requests)`));
         const effects = node("ul");
-        for (const effect of component.effects) effects.append(node("li", `${effect.name} [${label(effect.type)}] (${effect.id})${effect.intrinsic ? " - intrinsic schema removed only with its authorized owner" : ""}; memberships: ${effect.memberships.map(solution => `${solution.uniqueName} (${solution.id})`).join(", ") || "none found"}${[1,2].includes(effect.type) ? "; permanent loss of associated stored data" : ""}`));
+        for (const effect of component.effects) {
+          const entry = node("li", `${effect.name} [${label(effect.type)}] (${effect.id})${effect.intrinsic ? " - intrinsic schema removed only with its authorized owner" : ""}; memberships: ${effect.memberships.map(solution => `${solution.uniqueName} (${solution.id})`).join(", ") || "none found"}${[1,2].includes(effect.type) ? "; permanent loss of associated stored data" : ""}`);
+          if (effect.evidence.retainedLookup) {
+            const retained = object(effect.evidence.retainedLookup,"retained lookup evidence");
+            const owner = object(retained.owner,"retained lookup owner");
+            const column = object(retained.column,"retained lookup column");
+            entry.append(node("p",`Shared system lookup ${text(owner.LogicalName)}.${text(column.LogicalName)} is retained; only this table's relationship is removed. Runtime references and existing lookup values are not guaranteed to remain valid.`));
+          }
+          effects.append(entry);
+        }
         item.append(effects);
       }
     }

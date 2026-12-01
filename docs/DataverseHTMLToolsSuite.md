@@ -2,11 +2,18 @@
 
 The Suite is the single installable option for the complete admin-tool set. It contains the `Admin Tools` model-driven app and all nine HTML web resources.
 
+## Release Notes: 1.0.59.0
+
+- Team Role and People Manager adds confirmed Add and Replace role cloning to multiple teams in the source team's business unit. [Issue #6](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/6)
+- Unmanaged Solution Cleanup strengthens dependency, shared lookup, and recovery safeguards. [Issue #5](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/5)
+
 ## Admin Tools app
 
 The app provides the default Team and User list views. It intentionally does not replace them with custom views.
 
 Opening a Team record uses only the `Admin Tools Team` form. That form keeps the standard Team tabs and adds the `Team Role and People Manager` tab.
+
+Team Role and People Manager can add or replace roles on multiple eligible teams in the same business unit using the open team as the source. Replacement removes roles absent from the source after required additions succeed.
 
 Opening a User record uses only the `Admin Tools User` form. That form keeps the standard User tabs and adds `Effective Security Roles` and `User Record Access` tabs.
 

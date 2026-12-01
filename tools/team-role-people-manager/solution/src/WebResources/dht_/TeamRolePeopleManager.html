@@ -236,6 +236,37 @@
       border-top: 1px solid var(--cp-border);
     }
 
+    .bulk-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--cp-border);
+    }
+
+    .bulk-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bulk-toolbar .button {
+      width: auto;
+    }
+
+    .bulk-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+      margin-top: 10px;
+    }
+
+    .bulk-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 168px);
+      gap: 8px;
+    }
+
     .field {
       display: flex;
       min-width: 0;
@@ -439,8 +470,22 @@
 
     @media (max-width: 900px) {
       .setup-grid,
-      .grid {
+      .grid,
+      .bulk-grid {
         grid-template-columns: 1fr;
+      }
+
+      .bulk-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .bulk-toolbar .button {
+        width: 100%;
+      }
+
+      .bulk-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       .stats {
@@ -524,6 +569,27 @@
           </div>
         </div>
 
+        <div class="bulk-section">
+          <div class="bulk-toolbar">
+            <div>
+              <h2>Clone team roles</h2>
+              <div class="hint">Copy the loaded team's roles to teams in the same business unit. Add keeps existing roles; Replace removes roles not on the loaded team.</div>
+            </div>
+            <button id="loadBulkTeamsButton" class="button secondary" type="button" disabled>Load teams</button>
+          </div>
+          <div class="bulk-grid">
+            <div class="field">
+              <label for="bulkTeamSelect">Destination teams</label>
+              <div id="bulkTeamSelect" class="multi-select" data-placeholder="Search teams..." data-empty="Load teams first"></div>
+            </div>
+            <div class="bulk-actions">
+              <button id="assignBulkRolesButton" class="button" type="button" disabled>Add roles</button>
+              <button id="replaceBulkRolesButton" class="button danger" type="button" disabled>Replace roles</button>
+            </div>
+          </div>
+          <div id="bulkResults" class="hint" role="status" aria-live="polite" style="white-space: pre-wrap; margin-top: 10px;"></div>
+        </div>
+
         <div id="entraGroupNotice" class="entra-card" hidden>
           <div class="hint">This team is backed by a Microsoft Entra group. Current Dataverse users synced from the group are shown read-only here.</div>
           <div style="margin-top: 6px;">
@@ -563,11 +629,13 @@
       const state = {
         addPeopleResults: [],
         assignableRoles: [],
+        bulkTeams: [],
         currentMembers: [],
         currentRoles: [],
         isLoading: false,
         multiSelects: {
           addRoleSelect: { items: [], selected: new Set(), searchText: "" },
+          bulkTeamSelect: { items: [], selected: new Set(), searchText: "" },
           removeRoleSelect: { items: [], selected: new Set(), searchText: "" },
           addPeopleSelect: { items: [], selected: new Set(), searchText: "" },
           removePeopleSelect: { items: [], selected: new Set(), searchText: "" }
@@ -588,6 +656,9 @@
 
         document.getElementById("loadTeamButton").addEventListener("click", loadTeamFromInput);
         document.getElementById("addRolesButton").addEventListener("click", addRoles);
+        document.getElementById("loadBulkTeamsButton").addEventListener("click", loadBulkTeams);
+        document.getElementById("assignBulkRolesButton").addEventListener("click", function () { assignBulkRoles("add"); });
+        document.getElementById("replaceBulkRolesButton").addEventListener("click", function () { assignBulkRoles("replace"); });
         document.getElementById("removeRolesButton").addEventListener("click", removeRoles);
         document.getElementById("addPeopleButton").addEventListener("click", addPeople);
         document.getElementById("removePeopleButton").addEventListener("click", removePeople);
@@ -638,6 +709,9 @@
             "?$select=name,teamid,_businessunitid_value,teamtype,isdefault,azureactivedirectoryobjectid,membershiptype"
           );
           state.teamBusinessUnitId = lookupId(state.team, "businessunitid");
+          state.bulkTeams = [];
+          state.multiSelects.bulkTeamSelect.selected.clear();
+          document.getElementById("bulkResults").textContent = "";
 
           const results = await Promise.all([
             retrieveAll("role", getTeamRolesFetchXml(teamId)),
@@ -678,6 +752,117 @@
           setMessage("Added " + roleIds.length + " " + pluralize("role", roleIds.length) + ".", "success");
         } catch (error) {
           setMessage("Could not add roles. " + getErrorMessage(error), "error");
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function loadBulkTeams() {
+        if (!state.teamBusinessUnitId) {
+          setMessage("The loaded team has no business unit.", "warning");
+          return;
+        }
+
+        setLoading(true);
+        try {
+          state.bulkTeams = (await retrieveAll("team", getBulkTeamsFetchXml(state.teamBusinessUnitId))).filter(function (team) {
+            return cleanGuid(team.teamid) !== state.teamId;
+          });
+          renderMultiSelect("bulkTeamSelect", "Search teams...", "No eligible teams found", state.bulkTeams, mapTeam);
+          setMessage("Loaded " + state.bulkTeams.length + " eligible " + pluralize("team", state.bulkTeams.length) + ".", "success");
+        } catch (error) {
+          setMessage("Could not load teams. " + getErrorMessage(error), "error");
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function assignBulkRoles(mode) {
+        const replaceRoles = mode === "replace";
+        const teamIds = getSelectedValues("bulkTeamSelect");
+        if (!teamIds.length || !state.teamId) {
+          return;
+        }
+
+        const teams = state.bulkTeams.filter(function (team) { return teamIds.includes(cleanGuid(team.teamid)) && cleanGuid(team.teamid) !== state.teamId; });
+        if (teams.length !== teamIds.length) {
+          setMessage("The selection is no longer available. Reload teams and select them again.", "warning");
+          return;
+        }
+
+        setLoading(true);
+        const results = [];
+        let failed = false;
+        try {
+          const roles = await retrieveAll("role", getTeamRolesFetchXml(state.teamId));
+          state.currentRoles = roles;
+          renderStats();
+          renderRoleControls();
+          if (!roles.length) {
+            setMessage("The loaded team has no roles to clone.", "warning");
+            return;
+          }
+          const confirmation = (replaceRoles
+            ? "Replace roles on these destination teams with the loaded team's roles? Roles not on the loaded team will be removed."
+            : "Add the loaded team's roles to these destination teams? Existing destination roles will be retained.") + "\n\nTeams: " + teams.map(function (team) { return team.name || "(Unnamed team)"; }).join(", ") +
+            "\nRoles: " + roles.map(function (role) { return role.name || "(Unnamed role)"; }).join(", ");
+          if (!window.confirm(confirmation)) {
+            return;
+          }
+          for (const team of teams) {
+            const teamId = cleanGuid(team.teamid);
+            let added = 0;
+            let skipped = 0;
+            let removed = 0;
+            const errors = [];
+            try {
+              const currentTeam = await state.xrm.WebApi.retrieveRecord("team", teamId, "?$select=name,teamid,_businessunitid_value,teamtype");
+              if (lookupId(currentTeam, "businessunitid") !== state.teamBusinessUnitId || ![0, 2, 3].includes(Number(currentTeam.teamtype))) {
+                throw new Error("Team business unit or type changed. Reload teams before trying again.");
+              }
+              const existingRoles = await retrieveAll("role", getTeamRolesFetchXml(teamId));
+              const existingIds = new Set(existingRoles.map(function (role) { return cleanGuid(role.roleid); }));
+              const sourceIds = new Set(roles.map(function (role) { return cleanGuid(role.roleid); }));
+              for (const role of roles) {
+                const roleId = cleanGuid(role.roleid);
+                if (existingIds.has(roleId)) {
+                  skipped += 1;
+                  continue;
+                }
+                try {
+                  await associateRecords("team", teamId, "teamroles_association", "role", roleId);
+                  added += 1;
+                } catch (error) {
+                  errors.push((role.name || roleId) + ": " + getErrorMessage(error));
+                }
+              }
+              if (replaceRoles && errors.length === 0) {
+                for (const existingRole of existingRoles) {
+                  const roleId = cleanGuid(existingRole.roleid);
+                  if (sourceIds.has(roleId)) {
+                    continue;
+                  }
+                  try {
+                    await disassociateRecords("team", teamId, "teamroles_association", roleId);
+                    removed += 1;
+                  } catch (error) {
+                    errors.push((existingRole.name || roleId) + ": " + getErrorMessage(error));
+                  }
+                }
+              } else if (replaceRoles && errors.length > 0) {
+                errors.push("Existing roles were retained because an addition failed.");
+              }
+            } catch (error) {
+              errors.push("Could not prepare team: " + getErrorMessage(error));
+            }
+            failed = failed || errors.length > 0;
+            results.push((team.name || teamId) + ": " + added + " added, " + skipped + " already assigned" + (replaceRoles ? ", " + removed + " removed" : "") + (errors.length ? "; " + errors.join("; ") : ""));
+          }
+          document.getElementById("bulkResults").textContent = results.join("\n");
+          setMessage(failed ? "Some roles could not be cloned. Review the per-team results." : "Role cloning completed. Review the per-team results.", failed ? "warning" : "success");
+        } catch (error) {
+          document.getElementById("bulkResults").textContent = results.join("\n");
+          setMessage("Could not read the loaded team's roles. " + getErrorMessage(error), "error");
         } finally {
           setLoading(false);
         }
@@ -824,6 +1009,7 @@
 
       function renderEmptyState() {
         renderMultiSelect("addRoleSelect", "Search roles to add...", "Load a team first", [], mapRole);
+        renderMultiSelect("bulkTeamSelect", "Search teams...", "Load a team first", [], mapTeam);
         renderMultiSelect("removeRoleSelect", "Search team roles to remove...", "Load a team first", [], mapRole);
         renderMultiSelect("addPeopleSelect", "Search results...", "Load a team first", [], mapUser);
         renderMultiSelect("removePeopleSelect", "Search current people...", "Load a team first", [], mapUser);
@@ -868,6 +1054,7 @@
         }).sort(compareRoleRecords);
 
         renderMultiSelect("addRoleSelect", "Search roles to add...", "No assignable roles found", addableRoles, mapRole);
+        renderMultiSelect("bulkTeamSelect", "Search teams...", "Load teams first", state.bulkTeams, mapTeam);
         renderMultiSelect("removeRoleSelect", "Search team roles to remove...", "No roles assigned", state.currentRoles.filter(function (role) {
           return !customRolesOnly || isCustomRoleRecord(role);
         }).sort(compareRoleRecords), mapRole);
@@ -968,6 +1155,23 @@
         });
         container.appendChild(searchInput);
 
+        if (selectId === "bulkTeamSelect") {
+          const selectAllLabel = document.createElement("label");
+          selectAllLabel.className = "multi-option";
+          const selectAll = document.createElement("input");
+          selectAll.type = "checkbox";
+          selectAll.dataset.selectAll = "true";
+          selectAll.addEventListener("change", function () {
+            setMultiSelectMatches(state.multiSelects[selectId], selectAll.checked);
+            renderMultiSelectOptions(selectId);
+          });
+          const selectAllText = document.createElement("span");
+          selectAllText.textContent = "Select all matching";
+          selectAllLabel.appendChild(selectAll);
+          selectAllLabel.appendChild(selectAllText);
+          container.appendChild(selectAllLabel);
+        }
+
         const options = document.createElement("div");
         options.className = "multi-options";
         options.id = selectId + "Options";
@@ -979,15 +1183,36 @@
         renderMultiSelectOptions(selectId);
       }
 
+      function getMultiSelectMatches(control) {
+        const searchText = String(control.searchText || "").trim().toLowerCase();
+        return control.items.filter(function (item) {
+          return !searchText || item.searchText.indexOf(searchText) >= 0;
+        });
+      }
+
+      function setMultiSelectMatches(control, selected) {
+        getMultiSelectMatches(control).forEach(function (item) {
+          if (selected) {
+            control.selected.add(item.value);
+          } else {
+            control.selected.delete(item.value);
+          }
+        });
+      }
+
       function renderMultiSelectOptions(selectId) {
         const control = state.multiSelects[selectId];
         const container = document.getElementById(selectId);
         const options = container.querySelector("[data-multi-options]");
         const summary = container.querySelector("[data-multi-summary]");
-        const searchText = String(control.searchText || "").trim().toLowerCase();
-        const visibleItems = control.items.filter(function (item) {
-          return !searchText || item.searchText.indexOf(searchText) >= 0;
-        });
+        const visibleItems = getMultiSelectMatches(control);
+        const selectAll = container.querySelector("[data-select-all]");
+        if (selectAll) {
+          const selectedVisible = visibleItems.filter(function (item) { return control.selected.has(item.value); }).length;
+          selectAll.checked = visibleItems.length > 0 && selectedVisible === visibleItems.length;
+          selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleItems.length;
+          selectAll.dataset.noMatches = String(visibleItems.length === 0);
+        }
 
         summary.textContent = getMultiSelectSummary(selectId);
         options.textContent = "";
@@ -1016,6 +1241,11 @@
               control.selected.delete(item.value);
             }
             summary.textContent = getMultiSelectSummary(selectId);
+            if (selectAll) {
+              const selectedVisible = visibleItems.filter(function (visibleItem) { return control.selected.has(visibleItem.value); }).length;
+              selectAll.checked = selectedVisible === visibleItems.length;
+              selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleItems.length;
+            }
             updateButtons();
           });
 
@@ -1051,12 +1281,17 @@
         const removeRoleCount = getSelectedValues("removeRoleSelect").length;
         const addPeopleCount = getSelectedValues("addPeopleSelect").length;
         const removePeopleCount = getSelectedValues("removePeopleSelect").length;
+        const bulkTeamCount = getSelectedValues("bulkTeamSelect").length;
 
         document.getElementById("userSearch").disabled = state.isLoading || !hasTeam || !canManagePeople || isEntra;
         setMultiSelectDisabled("addPeopleSelect", state.isLoading || !hasTeam || !canManagePeople || isEntra);
         setMultiSelectDisabled("removePeopleSelect", state.isLoading || !hasTeam || !canManagePeople || isEntra);
+        setMultiSelectDisabled("bulkTeamSelect", state.isLoading || !hasTeam);
 
         document.getElementById("addRolesButton").disabled = state.isLoading || !hasTeam || addRoleCount === 0;
+        document.getElementById("loadBulkTeamsButton").disabled = state.isLoading || !hasTeam || !state.teamBusinessUnitId;
+        document.getElementById("assignBulkRolesButton").disabled = state.isLoading || !hasTeam || !bulkTeamCount || !state.currentRoles.length;
+        document.getElementById("replaceBulkRolesButton").disabled = state.isLoading || !hasTeam || !bulkTeamCount || !state.currentRoles.length;
         document.getElementById("removeRolesButton").disabled = state.isLoading || !hasTeam || removeRoleCount === 0;
         document.getElementById("addPeopleButton").disabled = state.isLoading || !hasTeam || !canManagePeople || isEntra || addPeopleCount === 0;
         document.getElementById("removePeopleButton").disabled = state.isLoading || !hasTeam || !canManagePeople || isEntra || removePeopleCount === 0;
@@ -1076,7 +1311,7 @@
         container.classList.toggle("disabled", isDisabled);
         container.setAttribute("aria-disabled", String(isDisabled));
         container.querySelectorAll("input").forEach(function (input) {
-          input.disabled = isDisabled;
+          input.disabled = isDisabled || (input.dataset.selectAll === "true" && input.dataset.noMatches === "true");
         });
       }
 
@@ -1109,6 +1344,23 @@
           "        <condition attribute=\"teamid\" operator=\"eq\" value=\"" + xmlAttributeEncode(teamId) + "\" />",
           "      </filter>",
           "    </link-entity>",
+          "  </entity>",
+          "</fetch>"
+        ].join("");
+      }
+
+      function getBulkTeamsFetchXml(businessUnitId) {
+        return [
+          "<fetch mapping=\"logical\">",
+          "  <entity name=\"team\">",
+          "    <attribute name=\"teamid\" />",
+          "    <attribute name=\"name\" />",
+          "    <attribute name=\"teamtype\" />",
+          "    <order attribute=\"name\" />",
+          "    <filter>",
+          "      <condition attribute=\"businessunitid\" operator=\"eq\" value=\"" + xmlAttributeEncode(businessUnitId) + "\" />",
+          "      <condition attribute=\"teamtype\" operator=\"in\"><value>0</value><value>2</value><value>3</value></condition>",
+          "    </filter>",
           "  </entity>",
           "</fetch>"
         ].join("");
@@ -1389,6 +1641,10 @@
         };
       }
 
+      function mapTeam(team) {
+        return { value: team.teamid, text: (team.name || "(Unnamed team)") + " - " + teamTypeLabel(team) };
+      }
+
       function mapUser(user) {
         const email = user.internalemailaddress || user.domainname || cleanGuid(user.systemuserid);
         return {
@@ -1446,6 +1702,6 @@
       }
     })();
   </script>
-  <small aria-label="Page version" title="Team Role and People Manager version" style="position:fixed;right:8px;bottom:5px;z-index:1000;opacity:.55;font-size:10px;pointer-events:none">v1.0.2.0</small>
+  <small aria-label="Page version" title="Team Role and People Manager version" style="position:fixed;right:8px;bottom:5px;z-index:1000;opacity:.55;font-size:10px;pointer-events:none">v1.0.5.0</small>
 </body>
 </html>

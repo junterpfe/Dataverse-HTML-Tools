@@ -1,5 +1,34 @@
 import { test, expect } from "@playwright/test";
-import { mount, scenario, ids, selectRoot, analyze, customTable } from "./fixture.mjs";
+import { mount, scenario, ids, selectRoot, analyze, authorize, customTable, tableWithSharedSystemLookup } from "./fixture.mjs";
+
+test("custom table deletion retains a shared system lookup instead of treating it as implicit column loss", async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await expect(page.locator("#message")).toContainText("Plan ready");
+  await expect(page.locator("#planList")).toContainText("new_retired_SyncErrors");
+  await expect(page.locator("#planList")).toContainText("Shared system lookup syncerror.regardingobjectid is retained");
+  await expect(page.locator("#runAction")).toBeDisabled();
+  expect(data.mutations).toEqual([]);
+});
+
+test("approved table cleanup sends no request to delete the shared system lookup or its relationship separately", async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await authorize(page);
+  await expect(page.locator("#runAction")).toBeDisabled();
+  await page.locator("#backupReference").fill("Disposable fixture backup");
+  await page.locator("#runAction").click();
+  await expect(page.locator("#message")).toContainText("Operation completed");
+  expect(data.mutations.map(({ method, path }) => ({ method, path }))).toEqual([
+    { method: "DELETE", path: `EntityDefinitions(${ids.table})` }
+  ]);
+});
 
 test("an unfamiliar dependency response blocks deletion instead of declaring no dependents", async ({ page }) => {
   const data = scenario();

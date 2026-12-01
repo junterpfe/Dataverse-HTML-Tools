@@ -63,6 +63,14 @@ The tool uses Dataverse Web API `Associate` and `Disassociate` operations with:
 - `team`
 - `role`
 
+### Clone roles to teams
+
+Load the source team, then use **Clone team roles** to load and select destination teams in the same business unit. Owner teams and Microsoft Entra group teams are included; access teams are excluded.
+
+Use **Select all matching** to select or clear only teams matching the current search. Selections hidden by the search remain selected.
+
+Choose **Add roles** to retain existing destination roles, or **Replace roles** to remove destination roles not assigned to the source team. Review the confirmation before proceeding. The tool re-reads the source roles and checks each destination team's current business unit and existing roles. Replacement adds missing roles first and retains existing roles if an addition fails; an empty or unreadable source cannot be used to replace roles. Operations aren't transactional, and the per-team results report partial failures. The signed-in user's Dataverse privileges still apply.
+
 ### Custom role filter
 
 The role pickers include a **Show custom roles only** checkbox.
@@ -132,6 +140,7 @@ For Entra-backed teams, the current user also needs the appropriate Entra permis
 
 ## Limitations
 
+- Bulk role assignment is limited to the loaded team's business unit. Load a team in another business unit to manage its roles.
 - Does not directly manage Entra group membership.
 - Does not force/sync missing Entra members into Dataverse.
 - Does not bypass Dataverse security.

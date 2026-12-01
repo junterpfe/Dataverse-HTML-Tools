@@ -1,5 +1,81 @@
 import { test, expect } from "@playwright/test";
-import { mount, scenario, ids, selectRoot, analyze, authorize, customTable, manyToMany } from "./fixture.mjs";
+import { mount, scenario, ids, selectRoot, analyze, authorize, customTable, manyToMany, tableWithSharedSystemLookup } from "./fixture.mjs";
+
+for (const invalid of [
+  { name: "missing targets", targets: undefined },
+  { name: "single target", targets: ["new_retired"] },
+  { name: "wrong targets", targets: ["account", "contact"] },
+  { name: "malformed targets", targets: ["new_retired", null] },
+  { name: "duplicated target", targets: ["new_retired", "new_retired"] }
+]) test(`shared system lookup retention fails closed for ${invalid.name}`, async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  data.records[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.LookupAttributeMetadata`].Targets = invalid.targets;
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await expect(page.locator("#message")).toContainText("syncerror.regardingobjectid");
+  await expect(page.locator("#message")).toContainText("retention evidence");
+  await expect(page.locator("#runAction")).toBeDisabled();
+  expect(data.mutations).toEqual([]);
+});
+
+test("a custom relationship cannot use shared system lookup retention to bypass managed-column protection", async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  data.records[`EntityDefinitions(${ids.table})/OneToManyRelationships`].value[0].IsCustomRelationship = true;
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await expect(page.locator("#message")).toContainText("Implicit metadata eligibility");
+  await expect(page.locator("#message")).toContainText(`regardingobjectid (${ids.flow})`);
+  await expect(page.locator("#message")).toContainText("IsManaged=true");
+  await expect(page.locator("#runAction")).toBeDisabled();
+  expect(data.mutations).toEqual([]);
+});
+
+test("a failed shared lookup read cannot authorize table deletion", async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  data.failures[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.LookupAttributeMetadata`] = 403;
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await expect(page.locator("#message")).toContainText("Blocked");
+  await expect(page.locator("#runAction")).toBeDisabled();
+  expect(data.mutations).toEqual([]);
+});
+
+for (const invalid of ["unknown system owner", "different column identity", "different managed status"]) {
+  test(`shared system lookup retention rejects ${invalid}`, async ({ page }) => {
+    const data = scenario();
+    tableWithSharedSystemLookup(data);
+    const lookup = data.records[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.LookupAttributeMetadata`];
+    if (invalid === "unknown system owner") delete data.records[`EntityDefinitions(${ids.view})`].IsCustomEntity;
+    if (invalid === "different column identity") lookup.MetadataId = ids.column;
+    if (invalid === "different managed status") lookup.IsManaged = false;
+    await mount(page, data);
+    await selectRoot(page, "new_retired");
+    await analyze(page);
+    await expect(page.locator("#message")).toContainText("retention evidence");
+    await expect(page.locator("#runAction")).toBeDisabled();
+    expect(data.mutations).toEqual([]);
+  });
+}
+
+test("shared lookup target drift invalidates approval before any mutation", async ({ page }) => {
+  const data = scenario();
+  tableWithSharedSystemLookup(data);
+  await mount(page, data);
+  await selectRoot(page, "new_retired");
+  await analyze(page);
+  await authorize(page);
+  await page.locator("#backupReference").fill("Disposable fixture backup");
+  data.records[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.LookupAttributeMetadata`].Targets.push("contact");
+  await page.locator("#runAction").click();
+  await expect(page.locator("#message")).toContainText("Plan drift");
+  expect(data.mutations).toEqual([]);
+});
 
 test("missing membership evidence blocks deletion", async ({ page }) => {
   const data = scenario();

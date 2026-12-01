@@ -21,6 +21,8 @@ Unmanaged Solution Cleanup separates membership removal from environment deletio
 
 The included User tool supports direct-role, owner-team, and optional record-specific access-team copying with `Add` and `Clone` modes. The User and Team tools identify group-backed Dataverse teams and link available Entra group IDs to the correct Commercial, GCC, GCC High, or DoD Entra admin center.
 
+Team Role and People Manager can copy the open team's roles to multiple eligible teams in the same business unit. **Add roles** retains destination roles; **Replace roles** removes roles absent from the source after required additions succeed. Both modes require confirmation and report per-team results.
+
 ## Install
 
 Import one archive from [`packages/dataverse-html-tools-suite`](../../packages/dataverse-html-tools-suite):

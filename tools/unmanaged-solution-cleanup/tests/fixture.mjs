@@ -171,6 +171,28 @@ export function customTable(data) {
   for (const set of ["savedqueries", "systemforms", "savedqueryvisualizations"]) data.records[set] = { value: [] };
 }
 
+export function tableWithSharedSystemLookup(data) {
+  customTable(data);
+  const relationship = {
+    MetadataId: ids.dependent, SchemaName: "new_retired_SyncErrors",
+    IsManaged: false, IsCustomizable: { Value: true }, IsCustomRelationship: false,
+    ReferencedEntity: "new_retired", ReferencingEntity: "syncerror", ReferencingAttribute: "regardingobjectid"
+  };
+  data.records[`EntityDefinitions(${ids.table})/OneToManyRelationships`] = { value: [relationship] };
+  data.records["EntityDefinitions(LogicalName='new_retired')"] = { MetadataId: ids.table };
+  data.records["EntityDefinitions(LogicalName='syncerror')"] = { MetadataId: ids.view };
+  data.records[`EntityDefinitions(${ids.view})`] = { MetadataId: ids.view, LogicalName: "syncerror", IsCustomEntity: false };
+  const lookup = {
+    MetadataId: ids.flow, LogicalName: "regardingobjectid", IsManaged: true,
+    IsCustomizable: { Value: true }, IsCustomAttribute: false,
+    IsPrimaryId: false, IsPrimaryName: false, AttributeOf: null
+  };
+  data.records[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.AttributeMetadata`] = lookup;
+  data.records[`EntityDefinitions(${ids.view})/Attributes(LogicalName='regardingobjectid')/Microsoft.Dynamics.CRM.LookupAttributeMetadata`] = {
+    ...lookup, Targets: ["new_retired", "account"]
+  };
+}
+
 export function manyToMany(data) {
   const intersect = "50000000-0000-0000-0000-000000000001";
   const primary = "50000000-0000-0000-0000-000000000002";
