@@ -1129,7 +1129,17 @@
           state.userTeams = results[3];
           state.availableTeams = results[4];
           state.accessTeamRecords = results[5];
-          state.rows = aggregateRoles(state.directRecords, state.teamRecords);
+          const rootRoleIds = new Set(state.directRecords.concat(state.teamRecords).map(function (record) {
+            return getRole(record).rootRoleId;
+          }).filter(Boolean));
+          const rootRoles = rootRoleIds.size > 0
+            ? await retrieveAll("role", getRootRolesFetchXml(Array.from(rootRoleIds)))
+            : [];
+          const rootRoleMap = new Map(rootRoles.map(function (record) {
+            const role = getRole(record);
+            return [role.roleId, role];
+          }));
+          state.rows = aggregateRoles(state.directRecords, state.teamRecords, rootRoleMap);
           state.accessTeams = await resolveAccessTeams(state.accessTeamRecords);
 
           renderHeader();
@@ -2044,7 +2054,7 @@
         ].join("");
       }
 
-      function aggregateRoles(directRecords, teamRecords) {
+      function aggregateRoles(directRecords, teamRecords, rootRoleMap) {
         const roles = new Map();
 
         for (const record of directRecords) {
@@ -2072,15 +2082,34 @@
         });
       }
 
+      function getRootRolesFetchXml(roleIds) {
+        const values = roleIds.map(function (roleId) { return "<value>" + xmlAttributeEncode(roleId) + "</value>"; }).join("");
+        return [
+          "<fetch mapping=\"logical\">",
+          "  <entity name=\"role\">",
+          "    <attribute name=\"roleid\" />",
+          "    <attribute name=\"name\" />",
+          "    <attribute name=\"businessunitid\" />",
+          "    <filter>",
+          "      <condition attribute=\"roleid\" operator=\"in\">" + values + "</condition>",
+          "    </filter>",
+          "  </entity>",
+          "</fetch>"
+        ].join("");
+      }
+
       function addRole(roles, record, source) {
         const role = getRole(record);
         const key = role.roleId || [role.roleName, role.businessUnitId].join("|");
         let row = roles.get(key);
 
         if (!row) {
+          const rootRole = rootRoleMap && rootRoleMap.get(role.rootRoleId);
           row = {
             businessUnitId: role.businessUnitId,
             businessUnitName: role.businessUnitName,
+            rootBusinessUnitId: rootRole ? rootRole.businessUnitId : role.businessUnitId,
+            rootBusinessUnitName: rootRole ? rootRole.businessUnitName : role.businessUnitName,
             direct: false,
             roleId: role.roleId,
             roleName: role.roleName,
@@ -2941,7 +2970,7 @@
         roleCell.appendChild(roleName);
 
         const businessUnitCell = document.createElement("td");
-        businessUnitCell.appendChild(createCopyValue(row.businessUnitName, row.businessUnitId, "business unit GUID"));
+        businessUnitCell.appendChild(createCopyValue(row.rootBusinessUnitName || row.businessUnitName, row.rootBusinessUnitId || row.businessUnitId, "root business unit GUID"));
 
         const sourceCell = document.createElement("td");
         const sourceChips = document.createElement("div");
