@@ -2,7 +2,11 @@
 
 The Suite is the single installable option for the complete admin-tool set. It contains the `Admin Tools` model-driven app and all nine HTML web resources.
 
-## Release Notes: 1.0.60.0
+## Release Notes: 1.0.61.0
+
+- Team Role and People Manager and User Effective Security Roles expose accessible names and live selection descriptions for custom multi-select controls. [Issue #2](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/2)
+
+## Previous Release Notes: 1.0.60.0
 
 - Solution Service Inspector preserves system light/dark preference when no explicit theme parameter is present. [Issue #1](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/1)
 

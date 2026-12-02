@@ -1145,6 +1145,7 @@
         searchInput.placeholder = placeholder;
         searchInput.value = state.multiSelects[selectId].searchText;
         searchInput.setAttribute("aria-labelledby", labelId);
+        searchInput.setAttribute("aria-describedby", selectId + "Summary");
         searchInput.setAttribute("aria-controls", selectId + "Options");
         if (fieldLabel.getAttribute("for") === selectId) {
           fieldLabel.setAttribute("for", searchInput.id);
@@ -1233,6 +1234,7 @@
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
           checkbox.value = item.value;
+          checkbox.setAttribute("aria-describedby", selectId + "Summary");
           checkbox.checked = control.selected.has(item.value);
           checkbox.addEventListener("change", function () {
             if (checkbox.checked) {
