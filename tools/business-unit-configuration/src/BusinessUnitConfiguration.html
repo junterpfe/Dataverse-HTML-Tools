@@ -98,7 +98,7 @@
     <div class="options">
       <label class="check"><input id="cloneRoles" type="checkbox" checked> Direct roles</label>
       <label class="check"><input id="cloneTeams" type="checkbox" checked> Owner-team memberships</label>
-      <label class="check"><input id="cloneAccess" type="checkbox"> Access-team memberships</label>
+      <span class="muted">Access-team memberships and record-specific grants are not copied.</span>
       <label class="check"><input id="moveRecords" type="checkbox" checked> Move records owned by each user</label>
     </div>
     <div class="actions" style="margin-top:14px"><button id="preview" class="secondary" type="button">Preview move</button><button id="move" type="button" disabled>Move selected users</button></div>
@@ -145,7 +145,7 @@
     document.getElementById("preview").addEventListener("click", previewMove);
     document.getElementById("move").addEventListener("click", moveUsers);
     document.getElementById("createUnit").addEventListener("click", createBusinessUnit);
-    ["destination", "reassign", "permissionSource", "cloneRoles", "cloneTeams", "cloneAccess", "moveRecords"].forEach(id => document.getElementById(id).addEventListener("change", updateActions));
+    ["destination", "reassign", "permissionSource", "cloneRoles", "cloneTeams", "moveRecords"].forEach(id => document.getElementById(id).addEventListener("change", updateActions));
     load();
   }
   async function load() {

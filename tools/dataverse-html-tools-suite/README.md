@@ -13,7 +13,7 @@
 - Standalone navigation page for Connection Health Audit.
 - Standalone navigation page for Unmanaged Solution Cleanup.
 
-Business Unit Configuration filters and sorts users, previews batch business-unit moves, calls the supported Dataverse `SetBusinessSystemUser` action, requires a record-reassignment principal, and can optionally clone destination-business-unit role matches and owner-team memberships from a source user.
+Business Unit Configuration filters and sorts users, previews batch business-unit moves, calls the supported Dataverse `SetBusinessSystemUser` action, requires a record-reassignment principal, and can optionally clone destination-business-unit role matches and owner-team memberships from a source user. Access-team memberships and record-specific grants are not copied.
 
 Connection Health Audit creates a Dataverse audit request, invokes the included Power Apps for Makers collector flow, and displays connection status and authentication errors without a file download/upload step. Configure the Suite's `Connection Health Audit - Dataverse` and `Connection Health Audit - Power Apps for Makers` connection references after import.
 

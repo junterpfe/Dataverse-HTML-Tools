@@ -10,7 +10,7 @@ The Business Unit Configuration HTML web resource provides a filtered, sortable 
 - Select multiple users and preview the destination business unit and record reassignment principal before making changes.
 - Move users with Dataverse's supported `SetBusinessSystemUser` action.
 - Require a reassignment option for records owned by each moved user, including keeping ownership with each selected user.
-- Optionally clone direct roles and owner-team memberships from a selected source user after the move.
+- Optionally clone direct roles and owner-team memberships from a selected source user after the move. Access-team memberships and record-specific grants are not copied.
 - Report per-user success or failure instead of hiding partial batch failures.
 - Create a new business unit under a chosen parent without leaving the page. The new unit is selected as the destination automatically.
 - Search across manager, employee ID, location, job title, title, domain, email, and business unit fields to identify user groups.

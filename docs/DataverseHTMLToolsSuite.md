@@ -2,7 +2,11 @@
 
 The Suite is the single installable option for the complete admin-tool set. It contains the `Admin Tools` model-driven app and all nine HTML web resources.
 
-## Release Notes: 1.0.61.0
+## Release Notes: 1.0.62.0
+
+- Business Unit Configuration provides filtering, preview, batch moves, direct-role and owner-team cloning, and explicitly excludes access-team and record-grant cloning. [Issue #3](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/3)
+
+## Previous Release Notes: 1.0.61.0
 
 - Team Role and People Manager and User Effective Security Roles expose accessible names and live selection descriptions for custom multi-select controls. [Issue #2](https://github.com/junterpfe/Dataverse-HTML-Tools/issues/2)
 
