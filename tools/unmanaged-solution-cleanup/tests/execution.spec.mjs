@@ -102,6 +102,21 @@ test("journal exports whitelist environment-variable metadata and never contain 
   expect(selectedFields.every(fields => !fields.includes("value"))).toBe(true);
 });
 
+test("membership removal re-queries the live solution-component id immediately before removal", async ({ page }) => {
+  const data = scenario();
+  await mount(page, data);
+  await page.getByRole("radio", { name: "Remove from selected solution", exact: true }).check();
+  await page.locator("#solutionSelect").selectOption(ids.solution);
+  await page.locator("#loadComponents").click();
+  await page.getByRole("checkbox", { name: "Select Root flow", exact: true }).check();
+  await analyze(page);
+  await page.locator("#removeAck").check();
+  await page.locator("#runAction").click();
+  await expect(page.locator("#results")).toContainText("Completed: Root flow");
+  expect(data.mutations.map(item => [item.method, item.body.SolutionComponent.solutioncomponentid]))
+    .toEqual([["POST", ids.flow]]);
+});
+
 test("membership removal remains available for types unsupported for environment deletion", async ({ page }) => {
   const data = scenario();
   data.components[0].componenttype = 90;

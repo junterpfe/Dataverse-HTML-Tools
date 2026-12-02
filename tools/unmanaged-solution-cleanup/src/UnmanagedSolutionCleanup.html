@@ -1371,9 +1371,14 @@ Memberships: ${component.memberships.map((item2) => `${item2.uniqueName} (${item
     await api(`${config.set}(${component.id})`, "DELETE");
   }
   async function removeComponent(component, solution2) {
-    if (!component.scid) throw new Error("Solution membership identity is unknown.");
+    const rows = await collection(`solutioncomponents?$select=solutioncomponentid,componenttype,objectid&$filter=_solutionid_value eq ${solution2.id} and componenttype eq ${component.type} and objectid eq ${component.id}`);
+    if (rows.length !== 1) throw new Error(`Live membership identity is missing or ambiguous for ${description(component)}. Reanalyze before retrying.`);
+    const row = rows[0];
+    if (!row) throw new Error("Live solution membership identity is unknown.");
+    const liveScid = id(row.solutioncomponentid);
+    if (!liveScid) throw new Error("Live solution membership identity is unknown.");
     await api("RemoveSolutionComponent", "POST", {
-      SolutionComponent: { "@odata.type": "Microsoft.Dynamics.CRM.solutioncomponent", solutioncomponentid: component.scid },
+      SolutionComponent: { "@odata.type": "Microsoft.Dynamics.CRM.solutioncomponent", solutioncomponentid: liveScid },
       ComponentType: component.type,
       SolutionUniqueName: solution2.uniqueName
     });
