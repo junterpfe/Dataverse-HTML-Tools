@@ -7,11 +7,17 @@
   <title>Power Platform Solution Service Inspector</title>
   <script>
     (() => {
-      const theme = hasDarkModeFlag() ? "dark" : "light";
+      const explicitTheme = getExplicitTheme();
+      const theme = explicitTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       document.documentElement.setAttribute("data-theme", theme);
 
-      function hasDarkModeFlag() {
-        return getUrlCandidates().some(urlHasDarkModeFlag);
+      function getExplicitTheme() {
+        for (const url of getUrlCandidates()) {
+          const text = normalizeUrlText(url);
+          if (/themeoption=darkmode|themeoption%3ddarkmode|scouttheme=darkmode|scouttheme%3ddarkmode/.test(text)) return "dark";
+          if (/themeoption=light|themeoption%3dlight|scouttheme=light|scouttheme%3dlight/.test(text)) return "light";
+        }
+        return "";
       }
 
       function getUrlCandidates() {
